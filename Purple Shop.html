@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Purple Store - Full TDD Demo</title>
+  <!-- React and ReactDOM via CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f5ff; padding: 20px; color: #333; }
+    h1 { color: purple; }
+    .product-card { border: 1px solid #ccc; padding: 15px; margin: 10px 0; border-radius: 8px; }
+    button { padding: 5px 10px; border: none; background-color: purple; color: white; border-radius: 4px; cursor: pointer; }
+    button:hover { background-color: darkviolet; }
+    .cart { margin-top: 20px; }
+    .test-result { font-family: monospace; margin: 5px 0; }
+    .pass { color: green; }
+    .fail { color: red; }
+  </style>
+</head>
+<body>
+  <h1>The Purple Store</h1>
+  <div id="root"></div>
+  <h2>Test Results</h2>
+  <div id="tests"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    // ProductCard component
+    function ProductCard({ product, addToCart }) {
+      return (
+        <div className="product-card" data-testid="product-card">
+          <h2>{product.name}</h2>
+          <p>${product.price.toFixed(2)}</p>
+          <button onClick={() => addToCart(product)}>Add to Cart</button>
+        </div>
+      );
+    }
+
+    // Cart component
+    function Cart({ items }) {
+      return (
+        <div className="cart" data-testid="cart">
+          <h2>Cart</h2>
+          {items.length === 0 ? (
+            <p>No items in cart.</p>
+          ) : (
+            <ul>
+              {items.map((item, idx) => (
+                <li key={idx}>{item.name} - ${item.price.toFixed(2)}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      );
+    }
+
+    // App component
+    function App() {
+      const [cartItems, setCartItems] = useState([]);
+      const products = [
+        { name: "Banana", price: 1 },
+        { name: "Apple", price: 2 },
+        { name: "Grapes", price: 3 }
+      ];
+      const addToCart = (product) => setCartItems([...cartItems, product]);
+
+      return (
+        <div>
+          {products.map((p, idx) => (
+            <ProductCard key={idx} product={p} addToCart={addToCart} />
+          ))}
+          <Cart items={cartItems} />
+        </div>
+      );
+    }
+
+    // Render App
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+
+    // === Simple In-Browser Test Runner ===
+    function assertEquals(description, actual, expected) {
+      const div = document.createElement("div");
+      div.className = "test-result";
+      if (actual === expected) {
+        div.textContent = `✅ ${description}`;
+        div.classList.add("pass");
+      } else {
+        div.textContent = `❌ ${description} (Expected: ${expected}, Got: ${actual})`;
+        div.classList.add("fail");
+      }
+      document.getElementById("tests").appendChild(div);
+    }
+
+    function runTests() {
+      // Unit Test 1: ProductCard rendering
+      const testProduct = { name: "TestItem", price: 5 };
+      const pcDiv = document.createElement("div");
+      ReactDOM.createRoot(pcDiv).render(<ProductCard product={testProduct} addToCart={() => {}} />);
+      const pcName = pcDiv.querySelector("h2").textContent;
+      const pcPrice = pcDiv.querySelector("p").textContent;
+      assertEquals("ProductCard displays product name", pcName, "TestItem");
+      assertEquals("ProductCard displays product price", pcPrice, "$5.00");
+
+      // Unit Test 2: Cart empty message
+      const cartDiv = document.createElement("div");
+      ReactDOM.createRoot(cartDiv).render(<Cart items={[]} />);
+      const emptyMessage = cartDiv.querySelector("p").textContent;
+      assertEquals("Cart shows 'No items in cart' when empty", emptyMessage, "No items in cart.");
+
+      // Integration Test: Adding product updates cart
+      let cartItems = [];
+      function addToCart(item) { cartItems.push(item); }
+      const appTestDiv = document.createElement("div");
+      ReactDOM.createRoot(appTestDiv).render(<ProductCard product={testProduct} addToCart={addToCart} />);
+      // Simulate user clicking 'Add to Cart'
+      appTestDiv.querySelector("button").click();
+      assertEquals("Adding product updates cartItems length", cartItems.length, 1);
+      assertEquals("Cart contains correct product", cartItems[0].name, "TestItem");
+
+      // Integration Test: Add multiple products
+      const apple = { name: "Apple", price: 2 };
+      addToCart(apple);
+      assertEquals("Cart contains second product correctly", cartItems[1].name, "Apple");
+      assertEquals("Cart length after adding second product", cartItems.length, 2);
+    }
+
+    runTests();
+  </script>
+</body>
+</html>
